@@ -1,0 +1,26 @@
+name: Import verified vault
+on:
+  push:
+    branches: [vault-import-502b8e1]
+    paths: ['vault.part00']
+permissions:
+  contents: write
+jobs:
+  import-vault:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          set -eu
+          cat vault.part?? > ../vault.bundle
+          echo '42d918018d8df0be0becf9b2345233a1c5fb6806e3e02c17d12b5787a0aeecca  ../vault.bundle' | sha256sum -c -
+          git bundle verify ../vault.bundle
+          git fetch ../vault.bundle refs/heads/main
+          tree=$(git rev-parse 'FETCH_HEAD^{tree}')
+          test "$tree" = 0d730d578ba0273ccd90d4b1e6fa7d6a7b474fe2
+          test "$(git ls-tree -r "$tree" | wc -l)" = 3827
+          commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -p 88c71c156a6922740daa612ce77f01b10939f28f -m 'Import HimoStudios Vault')
+          git push origin "$commit:refs/heads/main"
+          echo "Published $commit with tree $tree"
